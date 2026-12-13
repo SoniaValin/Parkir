@@ -8,22 +8,17 @@
   body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
        font-family:system-ui,sans-serif;background:#f7f6f0;color:#1c231f;text-align:center;padding:24px;box-sizing:border-box}
   h1{color:#1f6b3a}
-  a{display:inline-block;margin-top:12px;padding:14px 24px;background:#1f6b3a;color:#fff;border-radius:8px;text-decoration:none}
 </style>
 </head>
 <body>
 <h1>Unand Eco Parking</h1>
 <p id="pesan">Menghubungkan ke sistem parkir...</p>
-<a id="tombol" hidden>Buka status parkir</a>
 <script>
 fetch('url.json?t=' + Date.now(), {cache: 'no-store'})
   .then(r => r.json())
   .then(d => {
     // hanya alamat trycloudflare yang diterima
     if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(d.url)) throw new Error();
-    const t = document.getElementById('tombol');
-    t.href = d.url;
-    t.hidden = false;
     location.replace(d.url);
   })
   .catch(() => {
@@ -32,4 +27,3 @@ fetch('url.json?t=' + Date.now(), {cache: 'no-store'})
 </script>
 </body>
 </html>
-<style>[hidden]{display:none !important}</style>
