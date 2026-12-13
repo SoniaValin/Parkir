@@ -14,16 +14,23 @@
 <h1>Unand Eco Parking</h1>
 <p id="pesan">Menghubungkan ke sistem parkir...</p>
 <script>
-fetch('url.json?t=' + Date.now(), {cache: 'no-store'})
-  .then(r => r.json())
-  .then(d => {
+const pesan = document.getElementById('pesan');
+
+async function cek() {
+  try {
+    const d = await (await fetch('url.json?t=' + Date.now(), {cache: 'no-store'})).json();
     // hanya alamat trycloudflare yang diterima
     if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(d.url)) throw new Error();
+    // pastikan sistemnya benar-benar hidup sebelum diteruskan
+    const r = await fetch(d.url + '/ping?t=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(8000)});
+    if (!r.ok) throw new Error();
     location.replace(d.url);
-  })
-  .catch(() => {
-    document.getElementById('pesan').textContent = 'Sistem parkir belum aktif. Coba lagi beberapa saat.';
-  });
+  } catch (e) {
+    pesan.textContent = 'Sistem parkir belum aktif. Coba lagi beberapa saat.';
+    setTimeout(cek, 10000);   // cek ulang otomatis tiap 10 detik
+  }
+}
+cek();
 </script>
 </body>
 </html>
