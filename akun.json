@@ -1,0 +1,17 @@
+{
+ "rahasia": "c50e9a0dc2dc65e5dfba3aa21eb8df9e807eddb46ae2b6259b67905e3c259cc9",
+ "akun": {
+  "budi": {
+   "salt": "aa929bfeecc7c477a831a100e6748d67",
+   "hash": "20777d89bd7a25fb968446768d108ff3562e1432199caf619ae5089f08b9559d",
+   "dibuat": 1797055538,
+   "kedaluwarsa": null
+  },
+  "arkan": {
+   "salt": "f61d6e1fa355549d2f5c38ffd40377b7",
+   "hash": "7d897551743d1f53c3e5ea0d9a7ebd138f66fbe67d7a5c6ca99a39c171cdfd88",
+   "dibuat": 1797057462,
+   "kedaluwarsa": null
+  }
+ }
+}

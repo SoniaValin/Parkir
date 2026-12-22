@@ -1,0 +1,164 @@
+=== CATATAN UNAND ECO PARKING (Command Prompt) - VERSI WEB TERBUKA ===
+Folder program : D:\kuliah\Semester 7\PROPEPN\Kodingan\yass
+Folder hasil   : D:\kuliah\Semester 7\PROPEPN\Kodingan\2
+Nomor kamera   : 1  (samakan di SEMUA perintah, cek dengan "cameras")
+Resolusi       : 1280x720 (bawaan; samakan di SEMUA perintah)
+Port web       : 8000
+
+File wajib di yass  : parking_monitor.py, yolo_monitor.py, dashboard.py, Parkir_Kampus.html
+                      (semua versi terbaru; admin_token.py hanya bila memakai --login;
+                       test_simulasi.py opsional)
+File dibuat otomatis: slots.json, slots_preview.png, reference.png, yolov8n.pt,
+                      akun.json (hanya mode --login; JANGAN dibagikan)
+
+--- A. PERSIAPAN (sekali saja) ---
+
+1. Buka folder
+cd /d "D:\kuliah\Semester 7\PROPEPN\Kodingan\yass"
+mkdir "D:\kuliah\Semester 7\PROPEPN\Kodingan\2"
+
+2. Pasang paket
+py -m pip install opencv-python numpy requests ultralytics
+
+3. Cek kamera (pilih nomor yang kecerahannya wajar dan ukuran 1280x720)
+py parking_monitor.py cameras
+
+4. Izinkan port web di Windows Firewall (sekali saja, untuk akses dari WiFi yang sama)
+   Buka Command Prompt "Run as administrator", lalu:
+netsh advpfirewall firewall add rule name="Parkir 8000" dir=in action=allow protocol=TCP localport=8000 profile=private
+   (WiFi harus bertipe "Private network": Settings > Network & Internet > Wi-Fi > properti WiFi)
+
+--- B. SETUP KAMERA (ulangi bila kamera/layout/resolusi berubah) ---
+
+Pasang kamera sampai SELURUH layout terlihat, lalu jangan digeser lagi.
+
+5. Kalibrasi slot -> slots.json
+py parking_monitor.py calibrate --source 1
+   SPASI = bekukan gambar | m = mode SATU SLOT (disarankan)
+   klik 4 sudut tiap kotak: kiri-atas, kanan-atas, kanan-bawah, kiri-bawah
+   u = undo, r = reset, ENTER = simpan, ESC / q = batal
+   NAMA SLOT HARUS: A1-A5 (kolom kiri, A1 paling atas) dan B1-B5 (kolom kanan, B1 paling atas),
+   supaya cocok dengan denah di web.
+
+6. Foto layout KOSONG -> reference.png (hanya untuk --detector bg)
+py parking_monitor.py reference --source 1
+
+--- C. JALANKAN SERVER + KAMERA (MODE TERBUKA, TANPA LOGIN) ---
+
+7. Perintah utama (disarankan)
+py yolo_monitor.py --source 1 --detector hybrid --show --dashboard-port 8000
+
+   Yang tampil di Command Prompt:
+   "Alamat untuk HP/laptop lain (WiFi yang sama): http://192.168.x.x:8000"
+   "MODE TERBUKA: siapa pun yang punya link dapat melihat status slot (tanpa login)..."
+
+8. Dengan log dan file status:
+py yolo_monitor.py --source 1 --detector hybrid --show --hold-on 2.5 --dashboard-port 8000 --status-file status.json --log "D:\kuliah\Semester 7\PROPEPN\Kodingan\2\events.jsonl"
+
+9. Mode lain (ganti --detector):
+   color = tanpa YOLO, ringan | hybrid = color + YOLO (disarankan)
+   bg    = selisih dengan reference.png (tambah --reference reference.png)
+
+Server berjalan selama perintah ini aktif. Tutup jendela / tekan q = web berhenti
+(pengunjung melihat "data kamera tidak diperbarui").
+
+Yang bisa dilihat pengunjung: hanya status slot (hijau/merah/kuning), angka, dan jam
+pembaruan. Video kamera TIDAK dikirim. Halaman lama http://localhost:8000/monitor dan
+/status.json hanya bisa dibuka dari laptop server.
+
+--- D. AKSES DARI RUMAH / DATA SELULER (Cloudflare Tunnel GRATIS) ---
+
+Tanpa langkah ini web hanya bisa dibuka dari WiFi yang sama dengan laptop server.
+Dengan terowongan Cloudflare, siapa pun (WiFi lain, data paket pribadi) bisa membuka
+alamat https://....trycloudflare.com tanpa VPN/aplikasi. Tanpa akun, tanpa buka port router.
+
+Pasang (sekali saja):
+winget install --id Cloudflare.cloudflared
+
+Cara jalan (butuh DUA jendela Command Prompt, keduanya tetap terbuka):
+ Jendela 1 - program parkir:
+   py yolo_monitor.py --source 1 --detector hybrid --show --dashboard-port 8000
+ Jendela 2 - terowongan:
+   cloudflared tunnel --url http://localhost:8000
+   -> tunggu muncul  https://kata-acak.trycloudflare.com  (itu link yang dibagikan)
+
+Apakah link berubah?
+ - Selama jendela 2 (cloudflared) TIDAK ditutup, link tetap sama.
+ - Link BARU muncul bila: jendela 2 ditutup/crash, laptop restart atau tidur, cloudflared
+   dijalankan ulang. Cloudflare menyebut Quick Tunnel untuk uji coba, tanpa jaminan uptime.
+ - Agar laptop tidak tidur: Settings > System > Power > Screen and sleep > Never.
+   Matikan juga restart otomatis Windows Update selama jam operasional.
+ - Link tetap permanen butuh Cloudflare Tunnel biasa (akun Cloudflare + domain sendiri).
+ - Jaringan kampus kadang memblokir sambungan keluar terowongan; coba dulu di lokasi.
+Pemakaian data pengunjung kecil (halaman ~100 KB, lalu hanya status slot tiap 5 detik,
+berhenti saat tab tidak dilihat).
+
+--- E. LINK & QR CODE ---
+
+WiFi yang sama : http://IP-LAPTOP:8000   (cek IP: ipconfig -> "Wireless LAN adapter Wi-Fi"
+                 -> IPv4 Address). IP bisa berubah setelah restart; kunci IP di router
+                 (DHCP reservation) atau Windows (IP assignment: Manual).
+Dari internet  : link trycloudflare.com dari bagian D (berubah bila terowongan dimulai ulang).
+Buat QR code (ganti dengan link Anda):
+py -m pip install qrcode[pil]
+py -c "import qrcode; qrcode.make('https://kata-acak.trycloudflare.com').save('qr_parkir.png')"
+ -> qr_parkir.png di folder yass. QR berisi link saja. Karena link trycloudflare berubah,
+    jangan cetak permanen kecuali link-nya tetap.
+
+--- F. (OPSIONAL) WAJIB LOGIN ---
+
+Bawaan = terbuka untuk siapa pun yang punya link. Untuk mewajibkan login, tambahkan --login:
+py yolo_monitor.py --source 1 --detector hybrid --show --dashboard-port 8000 --login
+
+py admin_token.py buat budi                      akun baru, password acak tampil SEKALI
+py admin_token.py buat 2111521001 --password rahasia1    akun NIM (HP potret: kolom "NIM")
+py admin_token.py buat tamu --hari 7             kedaluwarsa 7 hari
+py admin_token.py daftar | reset NAMA | hapus NAMA   (hapus berlaku <= 5 detik)
+
+--- G. WARNA & ISI TAMPILAN ---
+
+Di web (hanya Parkiran TI-TL mobil yang terhubung kamera):
+  HIJAU  = kosong | MERAH = terisi, rapi | KUNING = terisi tapi melewati marka
+  ABU-ABU = lokasi lain, belum terhubung dengan sistem (tampil "- / kapasitas")
+  Angka   = "terisi / kapasitas" (3 / 10 = 3 terisi, 7 kosong)
+  Slot meredup + peringatan = kamera berhenti > 10 detik atau server putus
+  Tampilan HP potret otomatis berbeda; HP landscape mengikuti tampilan komputer.
+
+Di jendela kamera (--show):
+  HIJAU = kosong | KUNING = ada benda, belum terisi ("melintas" / "memastikan...")
+  MERAH = terisi | ORANYE = terisi melewati marka | ABU-ABU = benda di luar slot
+  Mobil yang hanya lewat belum mengubah status; baru terisi bila diam >= --hold-on detik.
+
+--- H. OPSI PENYETELAN (mode color / hybrid / bg) ---
+
+--hold-on 2.5       detik mobil harus DIAM sebelum slot TERISI      (bawaan 2)
+--hold-off 4        detik slot harus kosong sebelum dianggap KOSONG (bawaan 4)
+--move-frac 0.05    kepekaan gerakan; kecilkan (0.03) = lebih sabar menunggu mobil berhenti;
+                    0 = matikan pengecekan gerakan
+--cover-on 0.30     bagian slot yang harus tertutup agar dianggap ada mobil
+                    (naikkan 0.4 bila bayangan/tangan terbaca; turunkan 0.2 bila mobil kecil luput)
+--cover-off 0.15    batas melepas slot terisi (lebih kecil = lebih stabil)
+--chroma 26         turunkan (20) bila mobil tidak terbaca; naikkan (32) bila meja ikut terbaca
+--min-area 0.004    abaikan benda lebih kecil dari ini
+--pix 20            mode bg: lebih peka (bawaan 25)
+--resolution 1920x1080   sudut pandang lebih lebar (samakan di semua perintah)
+--dashboard-host 127.0.0.1   web hanya bisa dibuka di laptop ini (bawaan 0.0.0.0)
+--debug-dir "D:\kuliah\Semester 7\PROPEPN\Kodingan\2\debug"
+--webhook URL
+
+--- I. MASALAH UMUM ---
+
+HP tidak bisa buka link (WiFi sama) -> firewall belum (langkah 4); IP berubah (ipconfig);
+                                       program belum jalan
+Link trycloudflare tidak terbuka    -> jendela cloudflared tertutup; jaringan memblokir; link baru
+Banner "data tidak diperbarui"      -> program kamera berhenti/macet; cek jendela Command Prompt
+Slot tidak sama dengan denah        -> nama slot di slots.json harus A1-A5 dan B1-B5; kalibrasi ulang
+Mobil lewat langsung terisi         -> naikkan --hold-on 3 dan/atau kecilkan --move-frac 0.03
+Mobil berhenti tapi tak terisi      -> turunkan --hold-on, atau --cover-on 0.2
+Slot kosong terbaca terisi          -> naikkan --cover-on 0.4 atau --chroma 32
+Mobil tidak terbaca                 -> turunkan --chroma 20
+Slot jadi kosong sendiri            -> turunkan --cover-off 0.1, naikkan --hold-off 6
+Kamera/layout bergeser              -> ulangi langkah 5 (dan 6 bila pakai mode bg)
+Layar hitam                         -> coba nomor kamera lain, tutup Zoom/Camera
+Port 8000 dipakai program lain      -> ganti --dashboard-port 8080 (link ikut berubah)
+q                                   -> keluar dari jendela kamera
